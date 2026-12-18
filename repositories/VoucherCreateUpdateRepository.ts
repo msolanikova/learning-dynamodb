@@ -1,4 +1,4 @@
-import * as AWS from 'aws-sdk';
+import {DynamoDBDocumentClient, PutCommand, UpdateCommand} from '@aws-sdk/lib-dynamodb';
 import {ProductVoucher} from '../entities/ProductVoucher';
 import {Status} from "../entities/Status";
 import {Voucher} from "../entities/Voucher";
@@ -13,7 +13,7 @@ import {VoucherStatus} from "../entities/VoucherStatus";
 
 export class VoucherCreateUpdateRepository {
 
-    private documentClient: AWS.DynamoDB.DocumentClient;
+    private documentClient: DynamoDBDocumentClient;
 
     constructor() {
         this.documentClient = dynamoClient();
@@ -57,17 +57,17 @@ export class VoucherCreateUpdateRepository {
         let paramsVoucherDetails = {
             TableName: 'vouchers',
             Item: voucher,
-            ReturnValues: "ALL_OLD"
+            ReturnValues: "ALL_OLD" as const
         };
 
         let paramsVoucherStatusRevision = {
             TableName: 'vouchers',
             Item: revision,
-            ReturnValues: "ALL_OLD"
+            ReturnValues: "ALL_OLD" as const
         }
 
-        return this.documentClient.put(paramsVoucherDetails).promise()
-            .then(() => this.documentClient.put(paramsVoucherStatusRevision).promise())
+        return this.documentClient.send(new PutCommand(paramsVoucherDetails))
+            .then(() => this.documentClient.send(new PutCommand(paramsVoucherStatusRevision)))
             .then(data => {
                 data['voucher'] = voucher;
                 return data;
@@ -129,13 +129,13 @@ export class VoucherCreateUpdateRepository {
         let newStatusRevisionParams = {
             TableName: 'vouchers',
             Item: newStatusRevisionItem,
-            ReturnValues: "ALL_OLD"
+            ReturnValues: "ALL_OLD" as const
         };
 
-        return this.documentClient.update(updateVoucherParams).promise()
+        return this.documentClient.send(new UpdateCommand(updateVoucherParams))
             .then(() => {
                 voucher.voucherStatus = newStatus;
-                return this.documentClient.put(newStatusRevisionParams).promise()
+                return this.documentClient.send(new PutCommand(newStatusRevisionParams))
             })
             .then(data => {
                 data['voucher'] = voucher;

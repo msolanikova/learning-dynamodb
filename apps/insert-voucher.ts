@@ -1,5 +1,5 @@
 import {VoucherCreateUpdateRepository} from '../repositories/VoucherCreateUpdateRepository'
-import {uuid} from 'uuidv4';
+import {randomUUID as uuid} from 'crypto';
 import {logger} from "../utils/logger";
 import {Device} from "../entities/Device";
 

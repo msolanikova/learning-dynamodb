@@ -1,18 +1,22 @@
-import * as AWS from "aws-sdk";
+import {DynamoDBClient} from "@aws-sdk/client-dynamodb";
+import {DynamoDBDocumentClient} from "@aws-sdk/lib-dynamodb";
+import {fromIni} from "@aws-sdk/credential-providers";
 
-AWS.config.credentials = new AWS.SharedIniFileCredentials({profile: 'local'});
-AWS.config.region = 'us-east-1';
+const clientConfig = {
+    region: 'us-east-1',
+    endpoint: "http://localhost:8000",
+    credentials: fromIni({profile: 'local'})
+};
 
 export function dynamoClient() {
-    return new AWS.DynamoDB.DocumentClient({endpoint: "http://localhost:8000"});
+    return DynamoDBDocumentClient.from(new DynamoDBClient(clientConfig), {
+        marshallOptions: {
+            convertClassInstanceToMap: true,
+            removeUndefinedValues: true
+        }
+    });
 }
 
 export function dynamoDB() {
-    return new AWS.DynamoDB({
-        endpoint: "http://localhost:8000",
-        httpOptions: {
-            connectTimeout: 10000,
-            timeout: 10000
-        }
-    });
+    return new DynamoDBClient(clientConfig);
 }

@@ -1,11 +1,11 @@
-import * as AWS from "aws-sdk";
+import {DynamoDBDocumentClient, GetCommand, QueryCommand, ScanCommand} from "@aws-sdk/lib-dynamodb";
 import {dynamoClient} from "../utils/dynamo-config";
 import {Voucher} from "../entities/Voucher";
 import {VoucherType} from "../entities/VoucherType";
 import {Status} from "../entities/Status";
 
 export class VoucherSearchRepository {
-    private documentClient: AWS.DynamoDB.DocumentClient;
+    private documentClient: DynamoDBDocumentClient;
 
     constructor() {
         this.documentClient = dynamoClient();
@@ -13,26 +13,25 @@ export class VoucherSearchRepository {
 
     getAllVouchers() {
         let params = {
-            Select: "ALL_ATTRIBUTES",
+            Select: "ALL_ATTRIBUTES" as const,
             TableName: "vouchers",
             FilterExpression: "itemType = :details",
             ExpressionAttributeValues: {
                 ':details': "details"
             }
         };
-        return this.documentClient.scan(params).promise();
+        return this.documentClient.send(new ScanCommand(params));
     }
 
     getVoucher(uuid: string) {
         let params = {
-            Select: "ALL_ATTRIBUTES",
             TableName: "vouchers",
             Key: {
                 uuid: uuid,
                 itemType: 'details'
             }
         };
-        return this.documentClient.get(params).promise()
+        return this.documentClient.send(new GetCommand(params))
             .then(data => {
                 if(data.Item == null) {
                     throw new Error("Data not found");
@@ -44,27 +43,27 @@ export class VoucherSearchRepository {
 
     getVouchersByType(voucherType: VoucherType) {
         let params = {
-            Select: "ALL_ATTRIBUTES",
+            Select: "ALL_ATTRIBUTES" as const,
             TableName: "vouchers",
             FilterExpression : 'voucherType = :voucherType',
             ExpressionAttributeValues : {
                 ':voucherType' : voucherType
             }
         };
-        return this.documentClient.scan(params).promise();
+        return this.documentClient.send(new ScanCommand(params));
     }
 
     countAllVouchers() {
         let params = {
-            Select: "COUNT",
+            Select: "COUNT" as const,
             TableName: "vouchers"
         };
-        return this.documentClient.scan(params).promise();
+        return this.documentClient.send(new ScanCommand(params));
     }
 
     getVouchersByCode(code: string) {
         let params = {
-            Select: "ALL_ATTRIBUTES",
+            Select: "ALL_ATTRIBUTES" as const,
             TableName: "vouchers",
             IndexName: "codes",
             KeyConditionExpression: 'code = :code',
@@ -74,7 +73,7 @@ export class VoucherSearchRepository {
                 ':details': 'details'
             }
         };
-        return this.documentClient.query(params).promise()
+        return this.documentClient.send(new QueryCommand(params))
             .then(data => {
                 if(data.Items.length == 0) {
                     throw new Error(`Could not find voucher with code [${code}]`);
@@ -88,7 +87,7 @@ export class VoucherSearchRepository {
 
     getVouchersByStatusAndSession(status: Status, session: string) {
         let params = {
-            Select: "ALL_ATTRIBUTES",
+            Select: "ALL_ATTRIBUTES" as const,
             TableName: "vouchers",
             FilterExpression : 'voucherStatus.sessionId = :ses AND voucherStatus.voucherStatus = :st ',
             ExpressionAttributeValues : {
@@ -97,7 +96,7 @@ export class VoucherSearchRepository {
             }
         };
 
-        return this.documentClient.scan(params).promise()
+        return this.documentClient.send(new ScanCommand(params))
             .then(data => {
                 if(data.Items.length == 0) {
                     throw new Error(`Could not find voucher with status ${status} and session ${session}`);
